@@ -27,9 +27,10 @@ sub new {
 sub cache {
   my $self = shift;
 
+  # MEMCACHED is memcached's host:port (the Dockerfile sets the default)
   $self->{cache} ||= Cache::Memcached::Fast->new(
     {
-      servers => ["127.0.0.1:11211"]
+      servers => [$ENV{MEMCACHED} || "127.0.0.1:11211"]
     }
   );
   $self->{cache};
