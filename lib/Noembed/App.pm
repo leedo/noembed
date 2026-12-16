@@ -189,7 +189,9 @@ sub json_res{
 # iframe: its scripts then run on noembed's origin, away from the client's
 # page, cookies and storage. The page tells its parent its height with
 # postMessage({noembed_frame_height}). A color parameter, rgb() or a hex
-# color, sets the text color so plain html matches the client's theme.
+# color, sets the text color so plain html matches the client's theme. A
+# scheme parameter sets color-scheme: a frame whose scheme differs from
+# its parent's gets an opaque backdrop instead of a transparent one.
 sub frame_response {
   my ($self, $req) = @_;
 
@@ -198,6 +200,9 @@ sub frame_response {
 
   my $color = $req->parameters->{color} // "";
   $color = "inherit" unless $color =~ /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9., ]+\))$/;
+
+  my $scheme = $req->parameters->{scheme} // "";
+  $scheme = "normal" unless $scheme =~ /^(?:normal|(?:light|dark)(?: (?:light|dark))?)$/;
 
   my $html;
   if (defined $data->{html} and !defined $data->{error}) {
@@ -215,6 +220,7 @@ sub frame_response {
 <meta charset="utf-8">
 <base target="_blank">
 <style>
+  :root { color-scheme: $scheme; }
   html, body { margin: 0; padding: 0; background: transparent; }
   body { display: flow-root; color: $color; font-family: sans-serif; overflow-wrap: anywhere; }
 </style>

@@ -44,6 +44,20 @@ test_psgi $app, sub {
     unlike $res->content, qr{alert\(1\)}, "not injected";
   };
 
+  # A frame whose color-scheme differs from its parent's gets an opaque
+  # backdrop, so the page takes the client's.
+  subtest "color scheme" => sub {
+    my $res = $cb->(GET "/frame?url=" . uri_escape($post) . "&scheme=dark");
+    like $res->content, qr{:root \{ color-scheme: dark; \}}, "client's scheme";
+
+    $res = $cb->(GET "/frame?url=" . uri_escape($post) . "&scheme=" . uri_escape("light dark"));
+    like $res->content, qr{:root \{ color-scheme: light dark; \}}, "a list of schemes";
+
+    $res = $cb->(GET "/frame?url=" . uri_escape($post) . "&scheme=" . uri_escape("dark;}</style><b>x"));
+    unlike $res->content, qr{<b>x}, "not injected";
+    like $res->content, qr{:root \{ color-scheme: normal; \}}, "falls back to normal";
+  };
+
   subtest "error" => sub {
     my $url = "https://bsky.app/profile/bsky.app/post/3zzzzzzzzzzzz";
     my $res = $cb->(GET "/frame?url=" . uri_escape($url));
