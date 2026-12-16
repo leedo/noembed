@@ -23,6 +23,13 @@ builder {
     sub { $noembed->providers_response };
   };
 
+  # The embed as a page, for an iframe; see Noembed::App::frame_response.
+  mount "/frame" => sub {
+    my $env = shift;
+    my $req = Noembed::Request->new($env);
+    $noembed->frame_response($req);
+  };
+
   mount "/embed" => builder {
     enable "+Noembed::JSONP";
     sub {

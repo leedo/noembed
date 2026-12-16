@@ -6,6 +6,7 @@ use Text::MicroTemplate::File;
 use JSON::XS;
 use Cache::Memcached::Fast;
 use Storable qw(freeze thaw);
+use Encode ();
 
 use Noembed::Util;
 use Noembed::Request;
@@ -182,6 +183,83 @@ sub json_res{
     ],
     [$body]
   ];
+}
+
+# The embed for the url as a page of its own, for a client to show in an
+# iframe: its scripts then run on noembed's origin, away from the client's
+# page, cookies and storage. The page tells its parent its height with
+# postMessage({noembed_frame_height}). A color parameter, rgb() or a hex
+# color, sets the text color so plain html matches the client's theme.
+sub frame_response {
+  my ($self, $req) = @_;
+
+  my $res = $self->handle_request($req);
+  my $data = JSON::XS::decode_json($res->[2][0]);
+
+  my $color = $req->parameters->{color} // "";
+  $color = "inherit" unless $color =~ /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9., ]+\))$/;
+
+  my $html;
+  if (defined $data->{html} and !defined $data->{error}) {
+    $html = $data->{html};
+  }
+  else {
+    my $url = html_escape($req->url // "");
+    $html = qq{<a href="$url">$url</a>};
+  }
+
+  my $body = Encode::encode_utf8(<<"EOF");
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<base target="_blank">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { display: flow-root; color: $color; font-family: sans-serif; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+$html
+<script>
+(function() {
+  var body = document.body, last;
+  function report() {
+    var height = Math.ceil(body.getBoundingClientRect().height);
+    if (height === last) return;
+    last = height;
+    parent.postMessage({ noembed_frame_height: height }, "*");
+  }
+  new ResizeObserver(report).observe(body);
+  window.addEventListener("load", report);
+})();
+</script>
+</body>
+</html>
+EOF
+
+  my %headers = @{ $res->[1] };
+  delete @headers{qw/Content-Type Content-Length/};
+
+  return [
+    200,
+    [
+      %headers,
+      'Content-Type', 'text/html; charset=utf-8',
+      'Content-Length', length $body,
+    ],
+    [$body],
+  ];
+}
+
+sub html_escape {
+  my $s = shift;
+  $s =~ s/&/&amp;/g;
+  $s =~ s/</&lt;/g;
+  $s =~ s/>/&gt;/g;
+  $s =~ s/"/&quot;/g;
+  $s =~ s/'/&#39;/g;
+  return $s;
 }
 
 sub providers_response {
