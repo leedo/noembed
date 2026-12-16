@@ -1,0 +1,16 @@
+? my ($post, $name, $images, $url) = @_;
+
+<blockquote class="bluesky-post">
+  <p class="bluesky-author">
+    <a href="https://bsky.app/profile/<?= $post->{author}{handle} ?>" target="_blank"><?= $name ?></a>
+  </p>
+? if (length $post->{record}{text}) {
+  <p class="bluesky-text"><?= $post->{record}{text} ?></p>
+? }
+? for my $image (@$images) {
+  <p><img src="<?= $image->{thumb} ?>" alt="<?= $image->{alt} // "" ?>"></p>
+? }
+  <p class="bluesky-date">
+    <a href="<?= $url ?>" target="_blank"><?= $post->{record}{createdAt} ?></a>
+  </p>
+</blockquote>
