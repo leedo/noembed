@@ -21,6 +21,13 @@ test_embed
       is $data->{url}, "https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l";
       like $data->{html}, qr/Bluesky is an open social network/;
       like $data->{html}, qr/We share Bluesky updates &amp; news/, "text is escaped";
+      # what Bluesky's embed.js turns into its interactive post
+      like $data->{html},
+        qr{<blockquote class="bluesky-embed" data-bluesky-uri="at://did:plc:z72i7hdynmk6r22z27h6tvur/app\.bsky\.feed\.post/3l6oveex3ii2l" data-bluesky-cid="bafyreicnt42y6vo6pfpvyro234ac4o6ijug6adwwrh7awflgrqlt4zibxq">},
+        "blockquote for embed.js";
+      like $data->{html},
+        qr{<script async src="https://embed\.bsky\.app/static/embed\.js" charset="utf-8"></script>},
+        "embed.js";
     };
   };
 

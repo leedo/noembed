@@ -1,16 +1,16 @@
 ? my ($post, $name, $images, $url) = @_;
+? # The markup Bluesky's oEmbed gives: embed.js replaces the blockquote with
+? # an iframe of the post, found by data-bluesky-uri. Without the script the
+? # blockquote shows as it is.
 
-<blockquote class="bluesky-post">
-  <p class="bluesky-author">
-    <a href="https://bsky.app/profile/<?= $post->{author}{handle} ?>" target="_blank"><?= $name ?></a>
-  </p>
+<blockquote class="bluesky-embed" data-bluesky-uri="<?= $post->{uri} ?>" data-bluesky-cid="<?= $post->{cid} ?>">
 ? if (length $post->{record}{text}) {
-  <p class="bluesky-text"><?= $post->{record}{text} ?></p>
+  <p><?= $post->{record}{text} ?></p>
 ? }
 ? for my $image (@$images) {
   <p><img src="<?= $image->{thumb} ?>" alt="<?= $image->{alt} // "" ?>"></p>
 ? }
-  <p class="bluesky-date">
-    <a href="<?= $url ?>" target="_blank"><?= $post->{record}{createdAt} ?></a>
-  </p>
+  &mdash; <a href="https://bsky.app/profile/<?= $post->{author}{handle} ?>"><?= $name ?></a>
+  <a href="<?= $url ?>"><?= $post->{record}{createdAt} ?></a>
 </blockquote>
+<script async src="https://embed.bsky.app/static/embed.js" charset="utf-8"></script>
