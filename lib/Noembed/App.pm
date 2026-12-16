@@ -44,9 +44,15 @@ sub render {
   };
 }
 
+# The first provider whose pattern matches a URL handles it, so the order
+# is fixed rather than readdir's, which differs between filesystems. The
+# generic oEmbed provider goes last: oembed.com's registry, which it loads,
+# overlaps providers of our own (e.g. Bluesky).
 sub load_providers {
   my $self = shift;
-  $self->load_provider($_) for Module::Find::findsubmod("Noembed::Provider");
+  my $generic = "Noembed::Provider::oEmbed";
+  my @classes = sort grep { $_ ne $generic } Module::Find::findsubmod("Noembed::Provider");
+  $self->load_provider($_) for @classes, $generic;
 }
 
 sub load_provider {
